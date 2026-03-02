@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>FitPlan — ตาราง + น้ำหนัก</title>
+  <meta name="theme-color" content="#0b0b0f" />
+  <style>
+    :root{
+      --bg:#0b0b0f; --card:#12121a; --card2:#0f0f15;
+      --text:#f2f2f7; --muted:#a7a7b3; --line:#232334;
+      --accent:#ffffff; --good:#7CFFB2; --warn:#FFD47C;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background: radial-gradient(1200px 800px at 10% 0%, #1a1a2a 0%, var(--bg) 55%);
+      color:var(--text);
+      padding:16px 14px 90px;
+    }
+    header{
+      position:sticky; top:0; z-index:5;
+      background: linear-gradient(to bottom, rgba(11,11,15,.92), rgba(11,11,15,.55));
+      backdrop-filter: blur(10px);
+      padding:12px 6px 10px; margin:-16px -14px 10px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .title{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .brand{font-weight:800; letter-spacing:.3px}
+    .pill{
+      font-size:12px; color:var(--muted);
+      border:1px solid rgba(255,255,255,.10); padding:6px 10px; border-radius:999px;
+      background: rgba(255,255,255,.04);
+    }
+    .tabs{
+      display:flex; gap:8px; margin-top:10px; padding:0 6px;
+      overflow:auto; -webkit-overflow-scrolling:touch;
+    }
+    .tab{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color:var(--muted);
+      padding:10px 12px; border-radius:12px;
+      font-weight:700; font-size:13px; white-space:nowrap;
+    }
+    .tab.active{color:var(--text); border-color:rgba(255,255,255,.22); background:rgba(255,255,255,.08)}
+    .grid{display:grid; gap:12px}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:18px; padding:14px;
+      box-shadow: 0 16px 50px rgba(0,0,0,.35);
+    }
+    .card h2{margin:0 0 10px; font-size:16px}
+    .muted{color:var(--muted); font-size:13px; line-height:1.35}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    label{display:block; font-size:12px; color:var(--muted); margin:8px 0 6px}
+    input, select, button{
+      width:100%; padding:11px 12px; border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(10,10,14,.65);
+      color:var(--text); outline:none;
+    }
+    input::placeholder{color:#7f7f90}
+    button{
+      font-weight:800; cursor:pointer;
+      background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.08));
+    }
+    button:active{transform: translateY(1px)}
+    .btnRow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px}
+    .mini{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      padding:10px 12px; border-radius:14px;
+      background: rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08);
+    }
+    .mini b{font-size:13px}
+    .mini span{font-size:12px; color:var(--muted)}
+    table{width:100%; border-collapse:separate; border-spacing:0 10px}
+    td{
+      padding:10px 12px; background: rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    td:first-child{border-radius:14px 0 0 14px}
+    td:last-child{border-radius:0 14px 14px 0}
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      font-size:12px; padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04);
+      color:var(--muted);
+    }
+    .kpi{
+      display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;
+    }
+    .kpi .box{
+      padding:12px; border-radius:16px;
+      background: rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08);
+    }
+    .kpi .box b{font-size:16px}
+    .kpi .box div{font-size:12px; color:var(--muted); margin-top:6px}
+    canvas{width:100%; height:220px; background: rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08); border-radius:18px}
+    .footerHint{
+      position:fixed; left:0; right:0; bottom:0;
+      padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(11,11,15,.95), rgba(11,11,15,.40));
+      border-top:1px solid rgba(255,255,255,.06);
+      color:var(--muted); font-size:12px;
+    }
+    .hide{display:none !important;}
+    .ok{color:var(--good)}
+    .warn{color:var(--warn)}
+    a{color:var(--text)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <div>
+      <div class="brand">FitPlan</div>
+      <div class="muted">โทนดำเท่ • ตารางเช้า 45 นาที • ติดตามน้ำหนัก</div>
+    </div>
+    <div class="pill" id="todayPill">—</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-page="dashboard">วันนี้</button>
+    <button class="tab" data-page="week">ตารางสัปดาห์</button>
+    <button class="tab" data-page="weight">น้ำหนัก</button>
+    <button class="tab" data-page="remind">แจ้งเตือน</button>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- DASHBOARD -->
+  <section id="page-dashboard" class="grid">
+    <div class="card">
+      <h2>ตื่น–นอน (แนะนำ)</h2>
+      <div class="row">
+        <div>
+          <label>เวลาตื่น</label>
+          <input id="wakeTime" type="time" value="05:15">
+        </div>
+        <div>
+          <label>เวลานอน</label>
+          <input id="sleepTime" type="time" value="21:45">
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="box">
+          <b id="sleepHours">—</b>
+          <div>ชั่วโมงนอนต่อคืน</div>
+        </div>
+        <div class="box">
+          <b id="workBlock">08:00–18:00</b>
+          <div>เวลางาน (固定)</div>
+        </div>
+      </div>
+      <div class="btnRow">
+        <button id="saveTimesBtn">บันทึกเวลา</button>
+        <button id="resetBtn">รีเซ็ตเป็นค่าแนะนำ</button>
+      </div>
+      <div class="muted" style="margin-top:10px">
+        ทริคหน้าเรียว: ลดเค็มตอนเย็น + ดื่มน้ำพอ + นอนให้สม่ำเสมอ
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>โปรแกรมวันนี้ (เช้า 45 นาที)</h2>
+      <div class="mini">
+        <div>
+          <b id="todayPlan">—</b><br>
+          <span id="todayDetail">—</span>
+        </div>
+        <span class="badge" id="badgeTime">05:30–06:15</span>
+      </div>
+      <div class="muted" style="margin-top:10px">
+        เป้าลด 70 → 60 ต้นๆ: ค่อยๆ ลด 0.3–0.7 กก./สัปดาห์ จะอยู่ตัวและไม่โยโย่
+      </div>
+    </div>
+  </section>
+
+  <!-- WEEK -->
+  <section id="page-week" class="grid hide">
+    <div class="card">
+      <h2>ตารางสัปดาห์ (เช้า 45 นาที)</h2>
+      <div class="muted">เวลาหลัก: 05:30–06:15 (ปรับได้ในหน้า “แจ้งเตือน”)</div>
+      <table id="weekTable"></table>
+    </div>
+  </section>
+
+  <!-- WEIGHT -->
+  <section id="page-weight" class="grid hide">
+    <div class="card">
+      <h2>ติดตามน้ำหนัก</h2>
+      <div class="row">
+        <div>
+          <label>วันที่</label>
+          <input id="wDate" type="date">
+        </div>
+        <div>
+          <label>น้ำหนัก (กก.)</label>
+          <input id="wValue" type="number" step="0.1" placeholder="เช่น 70.0">
+        </div>
+      </div>
+      <div class="btnRow">
+        <button id="addWeightBtn">บันทึก</button>
+        <button id="clearWeightBtn">ลบทั้งหมด</button>
+      </div>
+
+      <div class="kpi">
+        <div class="box">
+          <b id="kpiStart">—</b>
+          <div>เริ่มต้น</div>
+        </div>
+        <div class="box">
+          <b id="kpiNow">—</b>
+          <div>ล่าสุด</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="box">
+          <b id="kpiDiff">—</b>
+          <div>เปลี่ยนแปลง</div>
+        </div>
+        <div class="box">
+          <b id="kpiGoal">62.0</b>
+          <div>เป้าหมาย (แก้ได้ด้านล่าง)</div>
+        </div>
+      </div>
+
+      <label>เป้าหมาย (กก.)</label>
+      <input id="goalInput" type="number" step="0.1" value="62.0">
+      <button id="saveGoalBtn" style="margin-top:10px">บันทึกเป้าหมาย</button>
+
+      <div style="margin-top:12px">
+        <canvas id="chart" width="900" height="450"></canvas>
+        <div class="muted" style="margin-top:8px">แนะนำชั่ง: ตอนเช้าหลังเข้าห้องน้ำ ก่อนกิน (สม่ำเสมอที่สุด)</div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h2>ประวัติล่าสุด</h2>
+        <div id="weightList" class="muted">ยังไม่มีข้อมูล</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REMIND -->
+  <section id="page-remind" class="grid hide">
+    <div class="card">
+      <h2>แจ้งเตือนบน iPhone (แนะนำที่สุด)</h2>
+      <div class="muted">
+        iPhone แจ้งเตือนจาก “เว็บตรงๆ” จำกัดมาก — วิธีชัวร์คือส่งออกไฟล์ปฏิทิน (.ics) แล้วให้ Calendar แจ้งเตือนแทน ✅
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <div>
+          <label>เวลาเริ่มออกกำลัง</label>
+          <input id="exStart" type="time" value="05:30">
+        </div>
+        <div>
+          <label>ระยะเวลา (นาที)</label>
+          <input id="exDur" type="number" value="45" min="10" max="120">
+        </div>
+      </div>
+      <label>ตั้งเตือนก่อน (นาที)</label>
+      <input id="alertMin" type="number" value="10" min="0" max="120">
+
+      <div class="btnRow">
+        <button id="exportIcsBtn">ส่งออกไฟล์ .ics (ตารางทั้งสัปดาห์)</button>
+        <button id="howBtn">วิธีเพิ่มลง Calendar</button>
+      </div>
+
+      <div id="howBox" class="muted hide" style="margin-top:10px">
+        1) กด “ส่งออกไฟล์ .ics” → Safari จะดาวน์โหลด/เปิดไฟล์<br>
+        2) กด “Add” เพื่อเพิ่มลง Calendar<br>
+        3) เข้า Calendar → เปิดอีเวนต์ → ตั้ง “Alert” ตามที่ต้องการ
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="footerHint">
+  Tip: ถ้าอยากผิวดูสว่างขึ้นเร็วสุด → กันแดดทุกวัน + นอนพอ + ดื่มน้ำพอ (เห็นผลไวกว่า “ครีม” มาก)
+</div>
+
+<script>
+  // ---------- Helpers ----------
+  const $ = (s)=>document.querySelector(s);
+  const $$ = (s)=>Array.from(document.querySelectorAll(s));
+  const pad = (n)=> String(n).padStart(2,'0');
+
+  const daysTH = ["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์"];
+  const plans = {
+    "จันทร์": {title:"วิ่ง + หน้าท้อง", detail:"วิ่ง 30 นาที + หน้าท้อง 15 นาที"},
+    "อังคาร": {title:"เวทบน", detail:"อก/ไหล่/หลัง/แขน 45 นาที"},
+    "พุธ": {title:"วิ่งสลับเร็ว-ช้า", detail:"เร็ว 1 นาที สลับ ช้า 2 นาที × 8 รอบ + ยืด"},
+    "พฤหัส": {title:"เวทล่าง", detail:"ขา/ก้น + หน้าท้อง รวม 45 นาที"},
+    "ศุกร์": {title:"วิ่งเบา", detail:"วิ่งสบาย 30 นาที + ยืด 10 นาที"},
+    "เสาร์": {title:"เวททั้งตัว", detail:"Full body 45 นาที"},
+    "อาทิตย์": {title:"พัก/เดิน", detail:"พัก หรือ เดินเร็ว 20–30 นาที"}
+  };
+
+  const store = {
+    get(key, fallback){
+      try{ return JSON.parse(localStorage.getItem(key)) ?? fallback; }catch{ return fallback; }
+    },
+    set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+  };
+
+  // ---------- Tabs / Pages ----------
+  $$(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      $$(".tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const page = btn.dataset.page;
+      ["dashboard","week","weight","remind"].forEach(p=>{
+        const el = $("#page-"+p);
+        el.classList.toggle("hide", p !== page);
+      });
+    });
+  });
+
+  // ---------- Today + Week table ----------
+  function renderToday(){
+    const now = new Date();
+    const dayName = daysTH[now.getDay()];
+    $("#todayPill").textContent = `${dayName} • ${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}`;
+    $("#todayPlan").textContent = plans[dayName].title;
+    $("#todayDetail").textContent = plans[dayName].detail;
+  }
+
+  function renderWeekTable(){
+    const order = ["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"];
+    const start = store.get("exStart","05:30");
+    const dur = store.get("exDur",45);
+    $("#badgeTime").textContent = `${start}–${addMinutes(start, dur)}`;
+
+    const rows = order.map(d=>{
+      const p = plans[d];
+      return `
+        <tr>
+          <td style="width:92px"><b>${d}</b></td>
+          <td><b>${p.title}</b><div class="muted">${p.detail}</div></td>
+        </tr>`;
+    }).join("");
+    $("#weekTable").innerHTML = rows;
+  }
+
+  function addMinutes(timeStr, mins){
+    const [h,m] = timeStr.split(":").map(Number);
+    const t = new Date(2000,0,1,h,m,0,0);
+    t.setMinutes(t.getMinutes()+Number(mins));
+    return `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  }
+
+  // ---------- Sleep hours calc ----------
+  function calcSleepHours(wake, sleep){
+    const [wh, wm] = wake.split(":").map(Number);
+    const [sh, sm] = sleep.split(":").map(Number);
+    const wakeM = wh*60+wm;
+    const sleepM = sh*60+sm;
+    let diff = wakeM - sleepM;
+    if (diff <= 0) diff += 24*60;
+    return diff/60;
+  }
+
+  function renderSleepKPI(){
+    const wake = store.get("wakeTime","05:15");
+    const sleep = store.get("sleepTime","21:45");
+    $("#wakeTime").value = wake;
+    $("#sleepTime").value = sleep;
+    const hrs = calcSleepHours(wake, sleep);
+    $("#sleepHours").textContent = hrs.toFixed(1) + " ชม.";
+  }
+
+  $("#saveTimesBtn").addEventListener("click", ()=>{
+    store.set("wakeTime", $("#wakeTime").value);
+    store.set("sleepTime", $("#sleepTime").value);
+    renderSleepKPI();
+    alert("บันทึกเวลาเรียบร้อย ✅");
+  });
+
+  $("#resetBtn").addEventListener("click", ()=>{
+    store.set("wakeTime","05:15");
+    store.set("sleepTime","21:45");
+    renderSleepKPI();
+    alert("รีเซ็ตเป็นค่าแนะนำแล้ว ✅");
+  });
+
+  // ---------- Weight tracker ----------
+  function todayISO(){
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+
+  function getWeights(){
+    return store.get("weights", []);
+  }
+  function setWeights(arr){
+    arr.sort((a,b)=> a.date.localeCompare(b.date));
+    store.set("weights", arr);
+  }
+
+  function renderWeight(){
+    const arr = getWeights();
+    // KPIs
+    if(arr.length === 0){
+      $("#kpiStart").textContent = "—";
+      $("#kpiNow").textContent = "—";
+      $("#kpiDiff").textContent = "—";
+      $("#weightList").textContent = "ยังไม่มีข้อมูล";
+      drawChart([], null);
+      return;
+    }
+    const start = arr[0].value;
+    const now = arr[arr.length-1].value;
+    $("#kpiStart").textContent = start.toFixed(1);
+    $("#kpiNow").textContent = now.toFixed(1);
+    const diff = now - start;
+    $("#kpiDiff").innerHTML = `${diff.toFixed(1)} <span class="${diff<=0?'ok':'warn'}">${diff<=0?'↓':'↑'}</span>`;
+
+    const goal = Number(store.get("goal", 62.0));
+    $("#kpiGoal").textContent = goal.toFixed(1);
+    $("#goalInput").value = goal.toFixed(1);
+
+    // list (last 10)
+    const last = [...arr].reverse().slice(0,10);
+    $("#weightList").innerHTML = last.map(x=>`• ${x.date} — <b>${x.value.toFixed(1)}</b> กก.`).join("<br>");
+
+    drawChart(arr, goal);
+  }
+
+  $("#wDate").value = todayISO();
+
+  $("#addWeightBtn").addEventListener("click", ()=>{
+    const date = $("#wDate").value;
+    const val = Number($("#wValue").value);
+    if(!date) return alert("เลือกวันที่ก่อน");
+    if(!Number.isFinite(val) || val<=0) return alert("ใส่น้ำหนักให้ถูกต้อง");
+    const arr = getWeights().filter(x=>x.date !== date);
+    arr.push({date, value: val});
+    setWeights(arr);
+    $("#wValue").value = "";
+    renderWeight();
+    alert("บันทึกแล้ว ✅");
+  });
+
+  $("#clearWeightBtn").addEventListener("click", ()=>{
+    if(confirm("ลบน้ำหนักทั้งหมด?")) {
+      store.set("weights", []);
+      renderWeight();
+    }
+  });
+
+  $("#saveGoalBtn").addEventListener("click", ()=>{
+    const g = Number($("#goalInput").value);
+    if(!Number.isFinite(g) || g<=0) return alert("ใส่เป้าหมายให้ถูกต้อง");
+    store.set("goal", g);
+    renderWeight();
+    alert("บันทึกเป้าหมายแล้ว ✅");
+  });
+
+  // ---------- Simple Canvas line chart ----------
+  function drawChart(arr, goal){
+    const c = $("#chart");
+    const ctx = c.getContext("2d");
+    const W = c.width, H = c.height;
+
+    // clear
+    ctx.clearRect(0,0,W,H);
+
+    // background grid
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+
+    // If no data
+    if(arr.length === 0){
+      ctx.globalAlpha = 0.7;
+      ctx.font = "28px system-ui";
+      ctx.fillStyle = "#a7a7b3";
+      ctx.fillText("ยังไม่มีข้อมูลน้ำหนัก", 40, H/2);
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    const values = arr.map(x=>x.value);
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    if(goal != null){ min = Math.min(min, goal); max = Math.max(max, goal); }
+    const padY = 1.5; // kg padding
+    min = Math.floor((min - padY)*10)/10;
+    max = Math.ceil((max + padY)*10)/10;
+
+    const left = 64, right = 18, top = 20, bottom = 46;
+    const plotW = W - left - right;
+    const plotH = H - top - bottom;
+
+    // grid lines
+    ctx.strokeStyle = "rgba(255,255,255,.08)";
+    for(let i=0;i<=4;i++){
+      const y = top + (plotH/4)*i;
+      ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(W-right,y); ctx.stroke();
+    }
+
+    // y labels
+    ctx.fillStyle = "rgba(242,242,247,.85)";
+    ctx.font = "22px system-ui";
+    for(let i=0;i<=4;i++){
+      const val = max - ( (max-min)/4 )*i;
+      const y = top + (plotH/4)*i;
+      ctx.fillText(val.toFixed(1), 10, y+8);
+    }
+
+    const x = (i)=> left + (plotW/(Math.max(1,arr.length-1)))*i;
+    const y = (v)=> top + ( (max - v)/(max-min) )*plotH;
+
+    // goal line
+    if(goal != null){
+      ctx.strokeStyle = "rgba(255,255,255,.22)";
+      ctx.setLineDash([10,10]);
+      ctx.beginPath();
+      ctx.moveTo(left, y(goal));
+      ctx.lineTo(W-right, y(goal));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(242,242,247,.85)";
+      ctx.fillText("Goal", W-120, y(goal)-10);
+    }
+
+    // line
+    ctx.strokeStyle = "rgba(255,255,255,.90)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    arr.forEach((p,i)=>{
+      const px = x(i), py = y(p.value);
+      if(i===0) ctx.moveTo(px,py);
+      else ctx.lineTo(px,py);
+    });
+    ctx.stroke();
+
+    // points
+    ctx.fillStyle = "rgba(255,255,255,.92)";
+    arr.forEach((p,i)=>{
+      const px = x(i), py = y(p.value);
+      ctx.beginPath();
+      ctx.arc(px,py,5,0,Math.PI*2);
+      ctx.fill();
+    });
+
+    // x labels (first/last)
+    ctx.fillStyle = "rgba(242,242,247,.70)";
+    ctx.font = "20px system-ui";
+    const first = arr[0].date.slice(5);
+    const last  = arr[arr.length-1].date.slice(5);
+    ctx.fillText(first, left, H-16);
+    ctx.fillText(last, W-right-80, H-16);
+  }
+
+  // ---------- Calendar (.ics) export ----------
+  function icsEscape(s){
+    return String(s).replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+  }
+  function toICSDateTime(date, timeStr){
+    // Floating time (no TZ) to let iPhone interpret local time
+    const [hh,mm] = timeStr.split(":").map(Number);
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh, mm, 0);
+    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  }
+  function nextDateOfWeek(targetDayIndex){
+    // targetDayIndex: 0=Sun..6=Sat ; returns Date within next 7 days (including today if match)
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = (targetDayIndex - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  function buildWeeklyICS(){
+    const start = $("#exStart").value || "05:30";
+    const dur = Number($("#exDur").value || 45);
+    const alertMin = Number($("#alertMin").value || 10);
+
+    store.set("exStart", start);
+    store.set("exDur", dur);
+    store.set("alertMin", alertMin);
+
+    const end = addMinutes(start, dur);
+
+    // Create 7 individual events for next occurrence of each day (Mon..Sun)
+    const mapDayToIdx = {"อาทิตย์":0,"จันทร์":1,"อังคาร":2,"พุธ":3,"พฤหัส":4,"ศุกร์":5,"เสาร์":6};
+    const order = ["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"];
+
+    const now = new Date();
+    const dtstamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth()+1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+
+    let ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//FitPlan//TH",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH"
+    ];
+
+    order.forEach(day=>{
+      const idx = mapDayToIdx[day];
+      const d = nextDateOfWeek(idx);
+      const uid = `fitplan-${day}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}@local`;
+
+      const summary = `ออกกำลังกาย (45 นาที)`;
+      const description = `${day}: ${plans[day].detail}`;
+
+      const dtstart = toICSDateTime(d, start);
+      const dtend = toICSDateTime(d, end);
+
+      ics.push("BEGIN:VEVENT");
+      ics.push(`UID:${uid}`);
+      ics.push(`DTSTAMP:${dtstamp}`);
+      ics.push(`DTSTART:${dtstart}`);
+      ics.push(`DTEND:${dtend}`);
+      ics.push(`SUMMARY:${icsEscape(summary)}`);
+      ics.push(`DESCRIPTION:${icsEscape(description)}`);
+
+      if(alertMin > 0){
+        ics.push("BEGIN:VALARM");
+        ics.push("ACTION:DISPLAY");
+        ics.push(`DESCRIPTION:${icsEscape("ถึงเวลาออกกำลังกายแล้ว")}`);
+        ics.push(`TRIGGER:-PT${Math.round(alertMin)}M`);
+        ics.push("END:VALARM");
+      }
+
+      ics.push("END:VEVENT");
+    });
+
+    ics.push("END:VCALENDAR");
+    return ics.join("\r\n");
+  }
+
+  $("#exportIcsBtn").addEventListener("click", ()=>{
+    const ics = buildWeeklyICS();
+    renderWeekTable();
+
+    const blob = new Blob([ics], {type:"text/calendar;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "fitplan-week.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+    alert("ส่งออกไฟล์ .ics แล้ว ✅ (เปิดไฟล์เพื่อ Add to Calendar)");
+  });
+
+  $("#howBtn").addEventListener("click", ()=>{
+    $("#howBox").classList.toggle("hide");
+  });
+
+  // init remind inputs from storage
+  function initRemind(){
+    const start = store.get("exStart","05:30");
+    const dur = store.get("exDur",45);
+    const al = store.get("alertMin",10);
+    $("#exStart").value = start;
+    $("#exDur").value = dur;
+    $("#alertMin").value = al;
+  }
+
+  // ---------- Boot ----------
+  function boot(){
+    renderToday();
+    renderSleepKPI();
+    initRemind();
+    $("#wDate").value = todayISO();
+    renderWeekTable();
+    renderWeight();
+  }
+  boot();
+</script>
+</body>
+</html>
